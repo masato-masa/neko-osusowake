@@ -1,0 +1,45 @@
+{
+  "name": "ねこのおすそわけ",
+  "short_name": "おすそわけ",
+  "start_url": "/neko-osusowake/",
+  "scope": "/neko-osusowake/",
+  "display": "standalone",
+  "background_color": "#f6f5ef",
+  "theme_color": "#f6f5ef",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/neko-osusowake/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-osusowake/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-osusowake/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-osusowake/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/neko-osusowake/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/neko-osusowake/",
+  "description": "たて・よこの合計になるように、1〜9 をかさならずに入れるねこのパズル。全 40 面。",
+  "lang": "ja",
+  "categories": [
+    "games",
+    "puzzle"
+  ]
+}
