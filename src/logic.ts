@@ -245,7 +245,8 @@ export const RULES: RuleMeta[] = [
   { id: R.BUN, name: 'ばあいわけ', world: 8, w: 11 },
 ];
 export const RULE_BY_ID: Record<number, RuleMeta> = Object.fromEntries(RULES.map((r) => [r.id, r]));
-export const ORDER: number[] = [R.LAST, R.UNIQ, R.CROSS, R.REM, R.PAIR, R.TRIPLE, R.MUST, R.TRY, R.BUN];
+// ばあいわけ は ためす より 先（W8 で 両方 使える とき、ばあいわけで 進める ところは そちらを 使う）
+export const ORDER: number[] = [R.LAST, R.UNIQ, R.CROSS, R.REM, R.PAIR, R.TRIPLE, R.MUST, R.BUN, R.TRY];
 export const ALL_RULES = ORDER.reduce((m, r) => m | (1 << r), 0);
 const NO_TRY = ~((1 << R.TRY) | (1 << R.BUN));
 
@@ -256,10 +257,10 @@ export function allowOf(wi: number): number {
   for (let i = 0; i <= wi; i++) a |= 1 << intro[i]!;
   return a;
 }
-/** 面ごとの 使える 手筋。W7-1 は ためす なし（みつごが 要る）。W8 は ためす なし（ばあいわけが ためすの 代わり）。 */
+/** 面ごとの 使える 手筋。W7-1 と W8-1 は ためす なし（その ワールドの 新手筋を 教える 面）。W8 の 2 面目から は W6 の ためす も 使える。 */
 export const levelAllow = (wi: number, li: number): number => {
   const a = allowOf(wi);
-  if ((wi === 6 && li === 0) || wi === 7) return a & ~(1 << R.TRY);
+  if ((wi === 6 || wi === 7) && li === 0) return a & ~(1 << R.TRY);
   return a;
 };
 
@@ -565,7 +566,15 @@ export function isSolved(P: Puz, st: Uint8Array): boolean {
 export type Hint =
   | { kind: 'done' }
   | { kind: 'mistake'; cells: number[]; text: string }
-  | { kind: 'move'; rule: number; name: string; text: string; cells: number[]; target: number; digit: number };
+  | { kind: 'move'; rule: number; name: string; where: string; text: string; cells: number[]; target: number; digit: number };
+
+/** ヒント 1 段目の「どこを 見るか」。答えの 数は 出さない。 */
+function whereOf(P: Puz, st: Step, tgt: number): string {
+  if (st.rule === R.CROSS) return `だいだいの わくの マスを、よこ（合計 ${P.runs[P.runH[tgt]!]!.sum}）と たて（合計 ${P.runs[P.runV[tgt]!]!.sum}）で くらべよう`;
+  if (st.rule === R.TRY || st.rule === R.BUN) return 'だいだいの わくの マスに 入る 数を、1 つずつ 入れて 考えよう';
+  const X = [P.runs[P.runH[st.cells[0]!]!]!, P.runs[P.runV[st.cells[0]!]!]!].find((r) => st.cells.every((c) => r.cells.includes(c)));
+  return X ? `${X.h ? 'よこ' : 'たて'}の 合計 ${X.sum}（${X.k} マス）の ならびを 見よう` : 'だいだいの わくの ところを 見よう';
+}
 
 export function hintFor(P: Puz, st: Uint8Array, sol: string, allow: number): Hint {
   const wrong = P.whites.filter((c) => st[c] && st[c] !== Number(sol[c]));
@@ -585,14 +594,14 @@ export function hintFor(P: Puz, st: Uint8Array, sol: string, allow: number): Hin
         for (const x of chain) if (RULE_BY_ID[x.rule]!.w >= RULE_BY_ID[key.rule]!.w) key = x;
         const d = DIG[M[tgt]!]!;
         if (d !== Number(sol[tgt])) break; // 念のため（手筋が 解と くいちがう ことは ない）
-        return { kind: 'move', rule: key.rule, name: RULE_BY_ID[key.rule]!.name, text: key.text, cells: uniqCells([...key.cells, tgt]).slice(0, 14), target: tgt, digit: d };
+        return { kind: 'move', rule: key.rule, name: RULE_BY_ID[key.rule]!.name, where: whereOf(P, key, tgt), text: key.text, cells: uniqCells([...key.cells, tgt]).slice(0, 14), target: tgt, digit: d };
       }
     }
   }
   // 手筋で 進めない ときは、いちばん 絞られた マスを 教える
   const empty = P.whites.filter((c) => !st[c]).sort((a, b) => POP[M[a]!]! - POP[M[b]!]! || a - b);
   const c = empty[0]!;
-  return { kind: 'move', rule: -1, name: 'ここ', text: `ここは ${sol[c]} だよ`, cells: [c], target: c, digit: Number(sol[c]) };
+  return { kind: 'move', rule: -1, name: 'ここ', where: '', text: `ここは ${sol[c]} だよ`, cells: [c], target: c, digit: Number(sol[c]) };
 }
 
 /** のこりの 合計・のこり マス数（選んだ マスの 列の 説明用）。 */

@@ -14,7 +14,7 @@ export interface Tune {
 }
 export const TUNES: Record<string, Tune> = {
   naive: { AVG: 1, SNAP: 0, GAP: 4, TAP_PX: 18 },
-  new: { AVG: 5, SNAP: 0.8, GAP: 0, TAP_PX: 18 },
+  new: { AVG: 9, SNAP: 0.8, GAP: 0, TAP_PX: 18 },
 };
 export const tuneOf = (): Tune => TUNES[MODE]!;
 
@@ -69,6 +69,12 @@ export function padAt(x: number, W: number, n: number, tune: Tune): number {
     if (off < tune.GAP / 2 || off > w - tune.GAP / 2) return -1;
   }
   return k;
+}
+
+/** ツール行（もどす・メモ・消す・ヒント・やりなおし）: ボタン幅 b・すきま g の n 個。重心の よこ位置で えらぶ。
+ *  すきまは となりの ボタンの 半分ずつに 割りあてる（不発に ならない。左右の はみ出しは 端の ボタン）。 */
+export function slotAt(x: number, n: number, b: number, g: number): number {
+  return Math.max(0, Math.min(n - 1, Math.floor((x + g / 2) / (b + g))));
 }
 
 /** 1 回の タッチ。down で はじめ、move で 点を ため、up で 結果（盤: マスの 番号 / -1 = なし。ドラッグは -2）。 */

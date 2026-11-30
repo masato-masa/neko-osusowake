@@ -263,6 +263,23 @@ for (const [wi, w] of worlds.entries()) {
 }
 for (let i = 1; i < all.length; i++) if (!(rates[i]! < rates[i - 1]!)) ng(`全体で 逆転: ${all[i - 1]!.id}(${rates[i - 1]}) → ${all[i]!.id}(${rates[i]})`);
 
+console.log('\n[3b] 体感難度の 山（W5〜W8）と ためす の 段づけ');
+{
+  const hardOf2 = (wi: number, li: number): number => {
+    const l = worlds[wi]!.levels[li]!;
+    const h = humanSolve(puzOf(l), levelAllow(wi, li));
+    return h.steps.reduce((a, x) => a + (x.rule === R.LAST ? 0 : RULE_BY_ID[x.rule]!.w), 0);
+  };
+  const mean = [4, 5, 6, 7].map((wi) => meanOf([0, 1, 2, 3, 4].map((li) => hardOf2(wi, li))));
+  console.log(`  手筋の 重みの 合計（W5〜W8 平均）: ${mean.map((m) => m.toFixed(0)).join(' → ')}`);
+  for (let i = 1; i < mean.length; i++) if (!(mean[i]! > mean[i - 1]! + 5)) ng(`難度の 山が のぼらない W${i + 4} → W${i + 5}`);
+  if (levelAllow(7, 0) & (1 << R.TRY)) ng('W8-1 で ためすが 使える（ばあいわけを 教える 面）');
+  for (let li = 1; li < 5; li++) if (!(levelAllow(7, li) & (1 << R.TRY))) ng(`W8-${li + 1} で ためすが 使えない`);
+  const w8try = worlds[7]!.levels.filter((l, li) => humanSolve(puzOf(l), levelAllow(7, li)).used[R.TRY]).length;
+  console.log(`  W8 で ためすを 使う 面: ${w8try}/5`);
+  if (w8try < 1) ng('W8 で ためすを 使う 面が ない（W6 の 技が 生きない）');
+}
+
 console.log('\n[4] ヒント・赤・タッチ');
 let hintTotal = 0;
 let fallback = 0;
@@ -281,6 +298,8 @@ const fillFrom = (l: LevelDef, P: ReturnType<typeof puzOf>, st: Uint8Array, allo
       ng(`${tag}: ヒントの 答えが 解と ちがう`);
       return;
     }
+    if (h.rule >= 0 && !h.where) ng(`${tag}: ヒント 1 段目の 範囲（where）が ない`);
+    if (h.rule >= 0 && h.where.includes(String(h.digit) + ' ') && /答え/.test(h.where)) ng(`${tag}: 1 段目に 答えが 出ている`);
     if (h.rule < 0) {
       fallback++;
       if (noFallback) ng(`${tag}: 手筋で 進めず 答えを 直接 出した（${h.target}）`);

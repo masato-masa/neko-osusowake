@@ -2,10 +2,11 @@ import { ALL_LEVELS } from '../levels.ts';
 
 
 // 他のゲームと被らない接頭辞（osusowake:）。クリア・★は面の番号（1-1〜8-5）に付く。
-// 途中のようす（KEY_SAVE）は 各マスの 数字（0 = 空き）・メモ・使ったヒントの数。面を作り直したら v を上げて捨てる。
+// 途中のようす（KEY_SAVE）は 各マスの 数字（0 = 空き）・メモ・使ったヒントの数。面を作り直したら v を上げて旧版を捨てる（★は引き継ぐ）。
 const KEY = 'osusowake:v1';
-const KEY_SAVE = 'osusowake:save:v1';
-const KEY_SAVE_OLD: string[] = [];
+// v2（面を 作り直した）: ★（KEY）は 面の 番号に ついているので そのまま 引き継ぐ。途中の ようす（盤の 数字）だけ v1 を 捨てる。
+const KEY_SAVE = 'osusowake:save:v2';
+const KEY_SAVE_OLD: string[] = ['osusowake:save:v1'];
 export const starsOf = (hints: number): 1 | 2 | 3 => (hints === 0 ? 3 : hints <= 2 ? 2 : 1);
 type Rec = { stars: 1 | 2 | 3 };
 /** 途中のようす。s = 各マスの 数字（0 = 空き）、n = メモ（マスごとの ビットを 36 進数で、カンマ区切り）、h = ここまでに 見たヒントの数 */
@@ -92,6 +93,7 @@ export class Progress {
     this.saves = {};
     kv.del(KEY);
     kv.del(KEY_SAVE);
+    for (const k of KEY_SAVE_OLD) kv.del(k);
   }
 
   /** 途中のようす（離れても残る。続きから再開できる） */

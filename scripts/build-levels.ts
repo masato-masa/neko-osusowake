@@ -6,8 +6,12 @@ import { hash2, mulberry32 } from '../src/rng.ts';
 import { genSolvable } from './gen-core.ts';
 import { PLAN } from './plan.ts';
 
-const K = Number(process.env.K ?? 16);
-const MAX_TRY = Number(process.env.MAX_TRY ?? 7000);
+// 生成の パラメータは 定数（環境変数で 結果が かわらない。OSU-4）。かえたら README の「面の 再生成」も 直す。
+const K = 16;
+const MAX_TRY = 7000;
+const MAX_TRY_W7 = 30000; // W7（みつご）は 新手筋を 使う 盤が まれ。W6（ためす）は 候補が 少ない。この 2 つだけ 試行と K を 増やす（定数）
+const MAX_TRY_W6 = 20000;
+const K_W6 = 32;
 const NEWRULE = [R.UNIQ, R.CROSS, R.REM, R.MUST, R.PAIR, R.TRY, R.TRIPLE, R.BUN];
 
 export function hardOf(use: Record<number, number>): number {
@@ -28,9 +32,12 @@ function makePool(w: number, l: number): Pool {
   const need = plan.need[l];
   const strict: Def[] = [];
   const loose: Def[] = [];
-  for (let attempt = 0; attempt < MAX_TRY && strict.length < K; attempt++) {
-    if (attempt > 2500 && loose.length >= K && !process.env.FULL) break;
-    if (attempt > 3500 && strict.length >= 3 && !process.env.FULL) break;
+  const maxTry = w === 6 ? MAX_TRY_W7 : w === 5 ? MAX_TRY_W6 : MAX_TRY;
+  const kMax = w === 5 ? K_W6 : K;
+  for (let attempt = 0; attempt < maxTry && strict.length < kMax; attempt++) {
+    if (w !== 6 && w !== 5 && attempt > 2500 && loose.length >= K) break;
+    if (w !== 6 && w !== 5 && attempt > 3500 && strict.length >= 3) break;
+    if (w === 6 && attempt > 12000 && strict.length >= 8) break;
     const rnd = mulberry32(hash2(w * 10 + l + 1, attempt));
     const frac = plan.whites[l]! / ((rows - 1) * (cols - 1));
     const gp = {
@@ -42,8 +49,10 @@ function makePool(w: number, l: number): Pool {
       minWhite: plan.whites[l]! - (w === 5 ? 3 : 1),
       maxWhite: plan.whites[l]! + (w === 5 ? 5 : 2),
     };
+    // W8 の 2 面目から は ためすも 使える。3 回に 1 回は ためす ありで 山のぼり（使うかは 重みで えらぶ。条件では 縛らない）
+    const tryOk = w === 7 && l >= 1 && attempt % 3 === 2;
     // W6（ためすが 要る）だけ「解が 1 つ」から さがす。ほかは 手筋で 解ける ことを 目的に 山のぼり
-    const g = w === 5 ? genSolvable(rnd, gp, allow & ~(1 << R.TRY), 300, -1, -1, 36) : genSolvable(rnd, gp, allow & ~(1 << R.TRY), rows * cols > 49 ? 260 : 300, need ?? -1, plan.want && l >= 1 && attempt % 2 === 0 ? NEWRULE[w]! : -1);
+    const g = w === 5 ? genSolvable(rnd, gp, allow & ~(1 << R.TRY), 300, -1, -1, 36) : genSolvable(rnd, gp, tryOk ? allow : allow & ~(1 << R.TRY), rows * cols > 49 ? 260 : 300, need ?? -1, tryOk ? R.TRY : plan.want && l >= 1 && (w === 6 || attempt % 2 === 0) ? NEWRULE[w]! : -1);
     if (!g) continue;
     const P = puzOf({ rows, cols, cells: g.cells, clue: g.clue });
     const h = humanSolve(P, allow);
@@ -61,6 +70,13 @@ function makePool(w: number, l: number): Pool {
 
 /** でたらめ成功率（log10）の めやす。全 40 面で 一直線に 下げる（重み。条件では 縛らない）。 */
 export const rateTarget = (w: number, l: number): number => -2.6 - 0.4 * (w * 5 + l);
+
+/** 体感難度（手筋の 重みの 合計 = hard）の めやす。W6〜W8 だけ 山を ととのえる（重み。条件では 縛らない）。 */
+export const HARD_TARGET: Record<number, number[]> = {
+  5: [72, 78, 84, 90, 96],
+  6: [92, 98, 104, 110, 118],
+  7: [112, 125, 140, 152, 165],
+};
 
 /** ワールドの 候補（面ごとの プール）を つくる。選ぶのは combine（40 面ぜんぶで 一直線に 下がるように）。 */
 export function makeWorld(w: number): { name: string; pools: (Def & { strict: boolean })[][] } {
@@ -86,6 +102,10 @@ function combine(): void {
     best.push(
       lv.cands.map((c, j) => {
         let own = Math.abs(c.rate - tgt) + (c.strict || lv.l === 0 ? 0 : 1.2);
+        const ht = HARD_TARGET[lv.w]?.[lv.l];
+        if (ht !== undefined) own += 0.1 * Math.abs(c.hard - ht);
+        // W8 の 4・5 面目は W6 の ためすも 使う 面を 好む（W6 の 技が W8 で 生きる）
+        if (lv.w === 7 && lv.l >= 3 && !c.use.includes(R.TRY)) own += 2;
         if (i === 0) return { cost: own, from: -1 };
         let bc = Infinity;
         let bf = -1;

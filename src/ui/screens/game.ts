@@ -4,13 +4,13 @@ import { CLUE_BG, CLUE_FG } from '../art.ts';
 import { iconBack, iconErase, iconGear, iconHelp, iconHint, iconMemo, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
 import { sfx } from '../sfx.ts';
-import { Touch1, cellAt, padAt, tuneOf, type BoardEnv } from '../touch.ts';
+import { Touch1, cellAt, padAt, slotAt, tuneOf, type BoardEnv } from '../touch.ts';
 import type { Deps } from '../types.ts';
 
 const stars = (n: number): string => [0, 1, 2].map((i) => `<span class="star${i < n ? ' on' : ''}">★</span>`).join('');
 const reduced = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const MAX_T = 64; // 1 マスの最大（px）
+const MAX_T = 84; // 1 マスの最大（px）
 const MIN_T = 24;
 const SVGNS = 'http://www.w3.org/2000/svg';
 const enc = (m: Uint16Array): string => Array.from(m, (v) => (v ? v.toString(36) : '')).join(',');
@@ -537,7 +537,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       hintStage = 2;
       sfx.hint();
       sel = curHint.target;
-      setMsg(`${curHint.name} ― ${curHint.text}`, true);
+      setMsg(`${curHint.text}。ここは ${curHint.digit}`, true);
       refresh();
       armHint();
       return;
@@ -550,7 +550,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     curHint = h;
     hintStage = h.kind === 'move' && h.rule >= 0 ? 1 : 2;
     if (h.kind === 'move') {
-      if (hintStage === 1) setMsg(`手筋「${h.name}」が 使える ところが あるよ（だいだいの わく）。もう 一度 おすと 答え`, true);
+      if (hintStage === 1) setMsg(`手筋「${h.name}」― ${h.where}。もう 一度 おすと 答え`, true);
       else {
         sel = h.target;
         setMsg(h.text, true);
@@ -568,10 +568,29 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     window.clearTimeout(holdTimer);
     window.clearInterval(holdTimer);
   };
+  // ツール行: すきまなく えらぶ（重心の よこ位置。測定は touch-sim.ts の measureTools）
+  const toolsEl = q('.tools');
+  const toolBtns = Array.from(toolsEl.querySelectorAll<HTMLButtonElement>('.tool'));
+  let toolTouch: Touch1 | null = null;
+  let toolId = -1;
+  const toolX = (ev: PointerEvent): number => ev.clientX - toolBtns[0]!.getBoundingClientRect().left;
+  const toolSlot = (x: number): number => {
+    const a = toolBtns[0]!.getBoundingClientRect();
+    const b = toolBtns[1]!.getBoundingClientRect();
+    return slotAt(x, toolBtns.length, a.width, b.left - a.right);
+  };
   const onHoldDown = (ev: PointerEvent): void => {
-    if (!(ev.target as HTMLElement).closest('.undo-btn') || undoBtn.disabled) return;
+    if (toolTouch || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    toolTouch = new Touch1(toolX(ev), 0, tune);
+    toolId = ev.pointerId;
     holdRepeat = false;
     stopHold();
+    try {
+      toolsEl.setPointerCapture(ev.pointerId);
+    } catch {
+      /* 無視 */
+    }
+    if (toolSlot(toolX(ev)) !== 0 || undoBtn.disabled) return;
     holdTimer = window.setTimeout(() => {
       holdRepeat = true;
       undo();
@@ -581,13 +600,29 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       }, 110);
     }, 420);
   };
-
-  const onClick = (ev: Event): void => {
-    const el = ev.target as HTMLElement;
-    if (el.closest('.undo-btn') && holdRepeat) {
+  const onToolMove = (ev: PointerEvent): void => {
+    if (toolTouch && ev.pointerId === toolId) toolTouch.move(toolX(ev), 0);
+  };
+  const onToolUp = (ev: PointerEvent): void => {
+    const d = toolTouch;
+    if (!d || ev.pointerId !== toolId) return;
+    toolTouch = null;
+    stopHold();
+    if (holdRepeat) {
       holdRepeat = false;
       return;
     }
+    toolBtns[toolSlot(d.point(toolX(ev), 0)[0])]!.click();
+  };
+  const onToolCancel = (ev: PointerEvent): void => {
+    if (toolTouch && ev.pointerId === toolId) toolTouch = null;
+    stopHold();
+  };
+
+  const onClick = (ev: Event): void => {
+    const el = ev.target as HTMLElement;
+    // ツール行の 指の 入力は pointer で 処理ずみ。ここは キーボード（detail 0）と toolBtns.click() だけ
+    if (el.closest('.tool') && (ev as MouseEvent).detail !== 0) return;
     const key = el.closest<HTMLElement>('.pad-key');
     if (key) {
       // 指の 入力は pointer で 処理ずみ。ここは キーボード（detail 0）だけ
@@ -644,9 +679,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   padEl.addEventListener('pointerup', onPadUp);
   padEl.addEventListener('pointercancel', onPadCancel);
   root.addEventListener('click', onClick);
-  root.addEventListener('pointerdown', onHoldDown);
-  root.addEventListener('pointerup', stopHold);
-  root.addEventListener('pointercancel', stopHold);
+  toolsEl.addEventListener('pointerdown', onHoldDown);
+  toolsEl.addEventListener('pointermove', onToolMove);
+  toolsEl.addEventListener('pointerup', onToolUp);
+  toolsEl.addEventListener('pointercancel', onToolCancel);
   document.addEventListener('keydown', onKey);
   const ro = new ResizeObserver(() => layout());
   ro.observe(wrap);
@@ -668,8 +704,5 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     ro.disconnect();
     document.removeEventListener('keydown', onKey);
     root.removeEventListener('click', onClick);
-    root.removeEventListener('pointerdown', onHoldDown);
-    root.removeEventListener('pointerup', stopHold);
-    root.removeEventListener('pointercancel', stopHold);
   };
 }
