@@ -79,7 +79,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     <div class="app game-screen">
       <header class="header">
         <div class="header-row">
-          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="もどる">${iconBack()}</button></div>
+          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="戻る">${iconBack()}</button></div>
           <h1 class="title">ステージ ${level.id}</h1>
           <div class="header-actions">
             <button class="icon-btn help-btn" type="button" aria-label="遊びかた">${iconHelp()}</button>
@@ -91,24 +91,24 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
           <span class="stat run-stat" hidden><span class="stat-label">あと</span><span class="stat-num run-n"></span></span>
         </div>
       </header>
-      <div class="board-wrap"><div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。マスを タップして、下の 数字で 入れる"></svg></div><p class="msg" aria-live="polite"></p></div>
+      <div class="board-wrap"><div class="stage"><svg class="board" xmlns="${SVGNS}" role="img" aria-label="盤。マスをタップして、下の数字で入れる"></svg></div><p class="msg" aria-live="polite"></p></div>
       <div class="pad" role="group" aria-label="数字">${Array.from({ length: 9 }, (_, i) => `<button class="pad-key" type="button" data-d="${i + 1}" aria-label="${i + 1}"><span>${i + 1}</span></button>`).join('')}</div>
       <p class="sr-only" aria-live="polite"></p>
       <footer class="footer tools">
-        <button class="tool undo-btn" type="button" aria-label="ひとつもどす" disabled>${iconUndo()}</button>
+        <button class="tool undo-btn" type="button" aria-label="一つ戻す" disabled>${iconUndo()}</button>
         <button class="tool memo-btn" type="button" aria-label="メモ" aria-pressed="false">${iconMemo()}</button>
         <button class="tool erase-btn" type="button" aria-label="消す">${iconErase()}</button>
         <button class="tool hint-btn" type="button" aria-label="ヒント">${iconHint()}</button>
-        <button class="tool retry-btn" type="button" aria-label="やりなおし">${iconReset()}</button>
+        <button class="tool retry-btn" type="button" aria-label="やり直し">${iconReset()}</button>
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
-          <p class="message-title">ぜんぶ わけられた！</p>
+          <p class="message-title">全部分けられた！</p>
           <p class="message-stars"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
-            <button class="sheet-btn next-btn" type="button">つぎへ</button>
-            <button class="sheet-btn quiet again-btn" type="button">もういちど</button>
+            <button class="sheet-btn next-btn" type="button">次へ</button>
+            <button class="sheet-btn quiet again-btn" type="button">もう一度</button>
             <button class="sheet-btn quiet select-btn" type="button">ステージへ</button>
           </div>
         </div>
@@ -287,7 +287,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
       return s;
     };
     runStat.hidden = false;
-    runN.textContent = `よこ ${f(P.runH[sel]!)} ・ たて ${f(P.runV[sel]!)}`;
+    runN.textContent = `横 ${f(P.runH[sel]!)} ・ 縦 ${f(P.runV[sel]!)}`;
   };
   const refresh = (): void => {
     errs = errorsOf(P, st);
@@ -326,7 +326,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         stage.appendChild(sp);
       }
     }
-    srEl.textContent = 'ぜんぶ わけられたよ';
+    srEl.textContent = '全部分けられたよ';
     overlayTimer = window.setTimeout(() => {
       if (disposed) return;
       q('.message-stars').innerHTML = stars(stn);
@@ -360,7 +360,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     else sfx.erase();
     if (errs.size) {
       if (errs.size > eb || !msgEl.classList.contains('note')) {
-        setMsg('ルールに あわない ところが あるよ（赤い ところ）', true);
+        setMsg('ルールに合わないところがあるよ（赤いところ）', true);
         if (errs.size > eb) sfx.wrong();
       }
     } else if (msgEl.classList.contains('note')) setMsg(baseMsg());
@@ -377,13 +377,13 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
   const put = (d: number): void => {
     if (cleared) return;
     if (sel < 0) {
-      setMsg('先に マスを えらんでね', true, 2200);
+      setMsg('先にマスをえらんでね', true, 2200);
       return;
     }
     if (curHint) clearHint();
     if (memoMode) {
       if (st[sel]) {
-        setMsg('数が 入っている マスには メモできないよ', true, 2200);
+        setMsg('数が入っているマスにはメモできないよ', true, 2200);
         return;
       }
       snap();
@@ -499,7 +499,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     nt = s2.nt.slice();
     refresh();
     persist();
-    if (errs.size) setMsg('ルールに あわない ところが あるよ（赤い ところ）', true);
+    if (errs.size) setMsg('ルールに合わないところがあるよ（赤いところ）', true);
     else setMsg(baseMsg());
   };
   const undo = (): void => {
@@ -550,7 +550,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     curHint = h;
     hintStage = h.kind === 'move' && h.rule >= 0 ? 1 : 2;
     if (h.kind === 'move') {
-      if (hintStage === 1) setMsg(`手筋「${h.name}」― ${h.where}。もう 一度 おすと 答え`, true);
+      if (hintStage === 1) setMsg(`手筋「${h.name}」― ${h.where}。もう一度押すと答え`, true);
       else {
         sel = h.target;
         setMsg(h.text, true);

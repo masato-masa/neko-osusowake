@@ -234,15 +234,15 @@ export interface RuleMeta {
   w: number; // むずかしさの 重み
 }
 export const RULES: RuleMeta[] = [
-  { id: R.LAST, name: 'のこりの 1 マス', world: 1, w: 1 },
-  { id: R.UNIQ, name: '唯一の くみあわせ', world: 1, w: 2 },
+  { id: R.LAST, name: '残りの 1 マス', world: 1, w: 1 },
+  { id: R.UNIQ, name: '唯一の組み合わせ', world: 1, w: 2 },
   { id: R.CROSS, name: 'こうさ', world: 2, w: 3 },
-  { id: R.REM, name: 'のこりの くみあわせ', world: 3, w: 4 },
-  { id: R.MUST, name: 'かならず 入る 数', world: 4, w: 5 },
+  { id: R.REM, name: '残りの組み合わせ', world: 3, w: 4 },
+  { id: R.MUST, name: '必ず入る数', world: 4, w: 5 },
   { id: R.PAIR, name: 'ふたご', world: 5, w: 6 },
-  { id: R.TRY, name: 'ためす', world: 6, w: 9 },
+  { id: R.TRY, name: '試す', world: 6, w: 9 },
   { id: R.TRIPLE, name: 'みつご', world: 7, w: 7 },
-  { id: R.BUN, name: 'ばあいわけ', world: 8, w: 11 },
+  { id: R.BUN, name: '場合分け', world: 8, w: 11 },
 ];
 export const RULE_BY_ID: Record<number, RuleMeta> = Object.fromEntries(RULES.map((r) => [r.id, r]));
 // ばあいわけ は ためす より 先（W8 で 両方 使える とき、ばあいわけで 進める ところは そちらを 使う）
@@ -310,7 +310,7 @@ const RULE_FN: Record<number, RuleFn> = {
       const nm = v >= 1 && v <= 9 ? BIT(v) : 0;
       if ((M[c]! & nm) === M[c]) continue;
       M[c] = M[c]! & nm;
-      return { rule: R.LAST, cells: X.cells.slice(), text: `のこりは 1 マス。合計 ${X.sum} から、ほかの 数 ${r.ps} を ひくと ${v}`, placed: [] };
+      return { rule: R.LAST, cells: X.cells.slice(), text: `残りは 1 マス。合計 ${X.sum} から、他の数 ${r.ps} をひくと ${v}`, placed: [] };
     }
     return null;
   },
@@ -329,7 +329,7 @@ const RULE_FN: Record<number, RuleFn> = {
           did = true;
         }
       }
-      if (did) return { rule: R.UNIQ, cells: X.cells.slice(), text: `合計 ${X.sum} を ${X.k} マスで つくる 組は ${ds(set)} だけ。この 列には この 数しか 入らない`, placed: [] };
+      if (did) return { rule: R.UNIQ, cells: X.cells.slice(), text: `合計 ${X.sum} を ${X.k} マスで作る組は ${ds(set)} だけ。この列に箱の数しか入らない`, placed: [] };
     }
     return null;
   },
@@ -347,7 +347,7 @@ const RULE_FN: Record<number, RuleFn> = {
       const nm = m & A(H) & A(V);
       if (nm !== m) {
         M[c] = nm;
-        return { rule: R.CROSS, cells: uniqCells([c, ...H.cells, ...V.cells]), text: `よこ（合計 ${H.sum}）と たて（合計 ${V.sum}）の どちらの 組にも ある 数だけが 入る`, placed: [] };
+        return { rule: R.CROSS, cells: uniqCells([c, ...H.cells, ...V.cells]), text: `横（合計 ${H.sum}）と縦（合計 ${V.sum}）のどちらの組にもある数だけが入る`, placed: [] };
       }
     }
     return null;
@@ -367,7 +367,7 @@ const RULE_FN: Record<number, RuleFn> = {
           did = true;
         }
       }
-      if (did) return { rule: R.REM, cells: X.cells.slice(), text: `入った 数 ${ds(r.pm)} を 除くと、のこり ${r.kk} マス（合計 ${r.ss}）の 組は ${cs.map((m) => digitsOf(m).join('+')).join(' / ')}`, placed: [] };
+      if (did) return { rule: R.REM, cells: X.cells.slice(), text: `入った数 ${ds(r.pm)} を除くと、残り ${r.kk} マス（合計 ${r.ss}）の組は ${cs.map((m) => digitsOf(m).join('+')).join(' / ')}`, placed: [] };
     }
     return null;
   },
@@ -382,7 +382,7 @@ const RULE_FN: Record<number, RuleFn> = {
         const where = r.un.filter((c) => M[c]! & BIT(d));
         if (where.length === 1 && M[where[0]!] !== BIT(d)) {
           M[where[0]!] = BIT(d);
-          return { rule: R.MUST, cells: X.cells.slice(), text: `${d} は どの 組にも 入る。この 列で ${d} を 入れられる マスは ここだけ`, placed: [] };
+          return { rule: R.MUST, cells: X.cells.slice(), text: `${d} はどの組にも入る。この列で ${d} を入れられるマスはここだけ`, placed: [] };
         }
       }
     }
@@ -402,7 +402,7 @@ const RULE_FN: Record<number, RuleFn> = {
           for (const c of r.un) if (c !== a && c !== b && M[c]! & pr) hit.push(c);
           if (!hit.length) continue;
           for (const c of hit) M[c] = M[c]! & ~pr;
-          return { rule: R.PAIR, cells: uniqCells([a, b, ...hit]), text: `この 2 マスは ${ds(pr)} の どちらか。同じ 列の ほかの マスには ${ds(pr)} は 入らない`, placed: [] };
+          return { rule: R.PAIR, cells: uniqCells([a, b, ...hit]), text: `この 2 マスは ${ds(pr)} のどちらか。同じ列の他のマスには ${ds(pr)} は入らない`, placed: [] };
         }
       }
     }
@@ -425,7 +425,7 @@ const RULE_FN: Record<number, RuleFn> = {
             for (const c of u) if (c !== a && c !== b && c !== c3 && M[c]! & un3) hit.push(c);
             if (!hit.length) continue;
             for (const c of hit) M[c] = M[c]! & ~un3;
-            return { rule: R.TRIPLE, cells: uniqCells([a, b, c3, ...hit]), text: `この 3 マスは ${ds(un3)} だけで うまる。同じ 列の ほかの マスには ${ds(un3)} は 入らない`, placed: [] };
+            return { rule: R.TRIPLE, cells: uniqCells([a, b, c3, ...hit]), text: `この 3 マスは ${ds(un3)} だけでうまる。同じ列の他のマスには ${ds(un3)} は入らない`, placed: [] };
           }
         }
       }
@@ -440,7 +440,7 @@ const RULE_FN: Record<number, RuleFn> = {
         M2[c] = BIT(d);
         if (propagate(P, M2, allow & NO_TRY)) continue;
         M[c] = M[c]! & ~BIT(d);
-        return { rule: R.TRY, cells: [c], text: `ここに ${d} を 入れてみると、ほかの マスが つじつま あわなくなる。だから ここは ${d} ではない`, placed: [] };
+        return { rule: R.TRY, cells: [c], text: `ここに ${d} を入れてみると、他のマスが辻褄あわなくなる。だからここは ${d} ではない`, placed: [] };
       }
     }
     return null;
@@ -459,7 +459,7 @@ const RULE_FN: Record<number, RuleFn> = {
       if (!oka || !okb) {
         const bad = oka ? b : a;
         M[c] = M[c]! & ~BIT(bad);
-        return { rule: R.BUN, cells: [c], text: `ここは ${a} か ${b}。${bad} だと つじつまが あわない`, placed: [] };
+        return { rule: R.BUN, cells: [c], text: `ここは ${a} か ${b}。${bad} だと辻褄が合わない`, placed: [] };
       }
       const hit: number[] = [];
       let did = false;
@@ -472,7 +472,7 @@ const RULE_FN: Record<number, RuleFn> = {
           did = true;
         }
       }
-      if (did) return { rule: R.BUN, cells: uniqCells([c, ...hit]), text: `ここは ${a} か ${b}。どちらを 入れても、まるの マスには 入らない 数が ある`, placed: [] };
+      if (did) return { rule: R.BUN, cells: uniqCells([c, ...hit]), text: `ここは ${a} か ${b}。どちらを入れても、まるのマスには入らない数がある`, placed: [] };
     }
     return null;
   },
@@ -570,15 +570,15 @@ export type Hint =
 
 /** ヒント 1 段目の「どこを 見るか」。答えの 数は 出さない。 */
 function whereOf(P: Puz, st: Step, tgt: number): string {
-  if (st.rule === R.CROSS) return `だいだいの わくの マスを、よこ（合計 ${P.runs[P.runH[tgt]!]!.sum}）と たて（合計 ${P.runs[P.runV[tgt]!]!.sum}）で くらべよう`;
-  if (st.rule === R.TRY || st.rule === R.BUN) return 'だいだいの わくの マスに 入る 数を、1 つずつ 入れて 考えよう';
+  if (st.rule === R.CROSS) return `オレンジの枠のマスを、横（合計 ${P.runs[P.runH[tgt]!]!.sum}）と縦（合計 ${P.runs[P.runV[tgt]!]!.sum}）でくらべよう`;
+  if (st.rule === R.TRY || st.rule === R.BUN) return 'オレンジの枠のマスに入る数を、1 つずつ入れて考えよう';
   const X = [P.runs[P.runH[st.cells[0]!]!]!, P.runs[P.runV[st.cells[0]!]!]!].find((r) => st.cells.every((c) => r.cells.includes(c)));
-  return X ? `${X.h ? 'よこ' : 'たて'}の 合計 ${X.sum}（${X.k} マス）の ならびを 見よう` : 'だいだいの わくの ところを 見よう';
+  return X ? `${X.h ? '横' : '縦'}の合計 ${X.sum}（${X.k} マス）の並びを見よう` : 'オレンジの枠のところを見よう';
 }
 
 export function hintFor(P: Puz, st: Uint8Array, sol: string, allow: number): Hint {
   const wrong = P.whites.filter((c) => st[c] && st[c] !== Number(sol[c]));
-  if (wrong.length) return { kind: 'mistake', cells: wrong, text: 'まちがえている ところが あるよ（だいだいの わく）' };
+  if (wrong.length) return { kind: 'mistake', cells: wrong, text: '間違えているところがあるよ（オレンジの枠）' };
   if (P.whites.every((c) => st[c])) return { kind: 'done' };
   const M = startMasks(P);
   for (const c of P.whites) if (st[c]) M[c] = BIT(st[c]!);
@@ -642,14 +642,14 @@ export interface WorldText {
   teach: string;
 }
 export const WORLD_TEXT: WorldText[] = [
-  { name: 'ひとつの わけかた', teach: '合計を つくる 数の 組が 1 つしか ない 列から はじめよう（3 = 1 + 2 など）。同じ 列に 同じ 数は 入らないよ' },
-  { name: 'たてと よこ', teach: 'たてと よこ、どちらの 組にも ある 数だけが 入れるよ' },
-  { name: 'のこりの ぶん', teach: '入った 数を 除くと、のこりの 組が しぼれるよ' },
-  { name: 'かならず ここ', teach: 'どの 組にも 入る 数が 入れる マスが 1 つだけ のとき、そこに 入る' },
-  { name: 'ふたごの すうじ', teach: '2 マスが 同じ 2 つの 数なら、同じ 列の ほかの マスには その 2 つは 入らない' },
-  { name: 'ためして みる', teach: '入れてみて つじつまが あわなければ、その 数は ちがう' },
-  { name: 'みつごの すうじ', teach: '3 マスが 同じ 3 つの 数で うまる とき、ほかの マスから その 3 つを 消す' },
-  { name: 'ばあいわけ', teach: '2 つの 数の どちらでも 同じ 結果に なるなら、それは きまり' },
+  { name: '一つの分けかた', teach: '合計を作る数の組が 1 つしかない列からはじめよう（3 = 1 + 2 など）。同じ列に同じ数は入らないよ' },
+  { name: '縦と横', teach: '縦と横、どちらの組にもある数だけが入れるよ' },
+  { name: '残りのぶん', teach: '入った数を除くと、残りの組がしぼれるよ' },
+  { name: '必ずここ', teach: 'どの組にも入る数が入れるマスが 1 つだけのとき、そこに入る' },
+  { name: 'ふたごのすうじ', teach: '2 マスが同じ 2 つの数なら、同じ列の他のマスにはその 2 つは入らない' },
+  { name: '試してみる', teach: '入れて見て辻褄があわなければ、その数は違う' },
+  { name: 'みつごのすうじ', teach: '3 マスが同じ 3 つの数でうまるとき、他のマスからその 3 つを消す' },
+  { name: '場合分け', teach: '2 つの数のどちらでも同じ結果になるなら、それはきまり' },
 ];
 export const WORLD_NAMES = WORLD_TEXT.map((w) => w.name);
 

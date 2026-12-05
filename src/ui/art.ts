@@ -63,7 +63,7 @@ export function demoSvg(): string {
   put(2, 1, digitCell(...cell(2, 1), s, 2));
   put(2, 2, digitCell(...cell(2, 2), s, 3));
   const W = s * 3 + 12;
-  return `<svg viewBox="0 0 ${W} ${W}" class="demo" role="img" aria-label="例: よこ 5 = 1+4・2+3、たて 3 = 1+2、たて 7 = 4+3">${o}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${W}" class="demo" role="img" aria-label="例: 横 5 = 1+4・2+3、縦 3 = 1+2、縦 7 = 4+3">${o}</svg>`;
 }
 
 /** アプリアイコン */
@@ -91,5 +91,5 @@ export function heroHtml(): string {
   o += `<g class="hero-tw" style="animation-delay:0s"><g transform="translate(196 -6) scale(.6)">${catBody()}</g></g>`;
   o += `<g class="hero-tw" style="animation-delay:.5s"><g transform="translate(34 2) scale(.5)">${catBody('#f6f0e6', '#8a7a6a')}</g></g>`;
   o += `<g class="hero-tw" style="animation-delay:1s"><g transform="translate(206 244) scale(.46)">${fishBody()}</g></g>`;
-  return `<div class="hero" role="img" aria-label="ヒントの 合計と、数を 入れた 盤。ねこと さかな"><svg class="hero-svg" viewBox="0 0 300 300">${o}</svg></div>`;
+  return `<div class="hero" role="img" aria-label="ヒントの合計と、数を入れた盤。猫と魚"><svg class="hero-svg" viewBox="0 0 300 300">${o}</svg></div>`;
 }
